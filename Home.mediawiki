@@ -4,7 +4,7 @@ This is a wiki to hold information about the performance testing framework. It c
 ==Overview==
 
 ===Methodology===
-There are two areas where performance testing can be performed for SOTIAssist:
+There are two areas where performance testing can be performed:
 
 1. Server-side:
 * Performance testing for REST API's measuring response times for normal load and extreme load of different types, API failure rates, stability, etc. 
@@ -23,7 +23,7 @@ Client-side performance relies on API performance to an extent. However, with th
 
 ====Server-side performance testing with JMeter====
 
-For server-side performance testing, JMeter is our preferred tool. It is also currently being used in SOTI for performance testing for MobiControl. Here is a brief overview of JMeter's features.
+For server-side performance testing, JMeter is our preferred tool. Here is a brief overview of JMeter's features.
 
 '''Features'''
 * Open source with a simple GUI that allows for quick and easy scripting. 
@@ -50,7 +50,9 @@ Grafana is a reporting tool that easily integrates with InfluxDB and allows us t
 ===Server-side (JMeter)===
 
 JMeter Version = V5.0 r1840935
+
 JMeter Plugin Manager = Installed
+
 JMeter Plugins:
 * Custom Thread Groups
 
@@ -110,7 +112,7 @@ Here is the structure followed for maintaining test fragments. The detailed desc
 
 <div id="td_2"><sup>2</sup>'''Test Fragment''':</div> 
 * The '''Test Fragment''' in JMeter is unique as it allows us to define reusable 'fragments' that can be invoked in other JMeter script files using an '''Include Controller'''. 
-* Using Test Fragments allows us to create isolated scripts for each API under SOTIAssist individually and standardize the way in which they are invoked and tested during test execution.
+* Using Test Fragments allows us to create isolated scripts for each API individually and standardize the way in which they are invoked and tested during test execution.
 
 <div id="td_3"><sup>3</sup>'''Simple Controller''' with title:</div>
 * The '''Simple Controller''' is a basic form of creating categories / hierarchies that allows for easy readability of JMeter's otherwise confusing tree-structure. The Simple Controller is also frequently used to group items together that can be executed together by invoking the header Simple Controller later. 
@@ -173,7 +175,7 @@ Here is the structure followed for maintaining test fragments. The detailed desc
 
 =====Test Execution=====
 
-Test execution tries to mimic functional test scenarios as much as possible. Using the test fragments created for individual API's, we try to duplicate the sequence and frequency of API calls invoked from the SOTIAssist frontend client when certain scenarios are executed. The execution areas can be found under the '''ExecutionAreas''' folder. 
+Test execution tries to mimic functional test scenarios as much as possible. Using the test fragments created for individual API's, we try to duplicate the sequence and frequency of API calls invoked from the client when certain scenarios are executed. The execution areas can be found under the '''ExecutionAreas''' folder. 
 
 Here is the structure followed for maintaining test execution files. This is an abstract, generic structure. The structure of each scenario varies depending on the way in which API's are invoked in that scenario. The detailed description for each item is provided below: 
 
@@ -197,7 +199,7 @@ Here is the structure followed for maintaining test execution files. This is an 
 
 <div id="te_1"><sup>1</sup>'''Test Plan'''</div>
 * The Test Plan is the parent or the highest node for any JMeter test script, as mentioned [[#td_1|above]].
-* For the test execution scripts that contain multiple thread groups, there is a setting on the Test Plan called '''Run Thread Groups consecutively''' that should be enabled. This ensures that when we have multiple scenarios executing in multiple thread groups (Eg., LoadIncident test script), execution for scenarios does not overlap each other. One thread group for one scenario executes, and then once it is done, the next one begins. 
+* For the test execution scripts that contain multiple thread groups, there is a setting on the Test Plan called '''Run Thread Groups consecutively''' that should be enabled. This ensures that when we have multiple scenarios executing in multiple thread groups, execution for scenarios does not overlap each other. One thread group for one scenario executes, and then once it is done, the next one begins. 
 
 <div id="te_2"><sup>2</sup>Global Variables ('''User Defined Variables''')</div>
 * During test execution, there are multiple global parameters, both environmental and functional, that can be defined once on the highest level so they apply across the entire test plan. In JMeter, there is the option to define these variables under the Test Plan itself. However, we are keeping this explicitly defined as '''User Defined Variables''' component under the test plan to ensure it is not hidden or ignored and is visible to anyone looking at the script as something that should be updated properly. 
@@ -206,12 +208,10 @@ Here is the structure followed for maintaining test execution files. This is an 
 ** port: Port for the application endpoint. 
 ** client_id: Valid Client Id (if required).  
 ** thinkTime: This is the wait time for the test script. Wait time can be added for all children of any parent controller (Simple Controller, Loop Controller, Transaction Controller, etc.) Depending on the script, these '''Think Time''' components can be added or removed to ensure test script execution proceeds at a steady pace and it does not overload the server with irrationally heavy loads. We usually keep Think Time components for script actions that do a lot of processing (like loops) or at the end of the test script to introduce a wait between one execution run of a scenario and the next. Usual wait times configured in our test scripts are 1s (1000 ms) - 3s (3000 ms)
-** reportFileName: This is the name used for the Run ID in the test execution report. The convention is to pass it in with the '''runName''' property from the execution batch file (more on this later) and append timestamp of execution start. Eg., for a script to test the loading of a product page, this can be configured as '''${__P(runName,LoadProduct)}_${__time(dd_MM_yyyy_hhmmss)}'''
 ** JMX_Directory: This is a static variable used to store the path of the JMeter script folder. 
 ** noOfUsers: This determines the no. of concurrent users for the execution run. This value is also passed to the test execution report. The convention is to pass it in with the '''noOfUsers''' property from the execution batch file. 
-** area: This value is used to pass the test area for the Area value in the test execution report. 
-** version: This is used to pass the version number for the Build value in the test execution report. 
-* Depending on the execution area, there could be other variables. For example, for the LoadIncident script, we have the '''incidentCount''' variable that stores the no. of incidents to be loaded per user.
+** area: This value is used to pass the test area for the Area value in the test execution report.  
+* Depending on the execution area, there could be other variables that need to be defined depending on the scenario. 
  
 <div id="te_3"><sup>3</sup>Test Definition ('''Test Fragment''')</div>
 * This component is a list of '''Include Controllers''' used to point to the API fragments from the '''Fragments''' folder for the API's that will be used in the scenarios. 
@@ -229,7 +229,7 @@ Here is the structure followed for maintaining test execution files. This is an 
 ** '''Number of Threads (users)''': This should NEVER be hardcoded. We always pass this in through the execution batch file with the '''noOfUsers''' property. 
 ** '''Ramp-up period''': The ramp-up period is basically the time at the start of the script over which the total no. of users will be 'loaded'. For example, if we have No. Of Users as 10, and ramp-up period as 30 seconds, a new user will be introduced every 3 seconds (30 / 10). So JMeter will start execution with 1 user at the start of execution, introduce second user after 3 seconds, the third after 6 seconds, and so on. We keep this value at 60 seconds as a static value as there has been no need to change this so far. 
 ** '''Loop Count''': This is where we specify how many times the thread group should execute. In our case, the convention is to run loops using the '''Loop Controller''' rather than with Thread Groups, so this value would be 1 for existing scripts. 
-** '''Scheduler''': This is an option that can be used to run the thread group for a specific duration, rather than for a no. of loops. In this case, the execution would recursively continue for the specified time and then terminate at the end of that time period regardless of whether a scenario was completely executed or not. Currently, we use this option only for the CreateIncident execution scripts where we run the test scripts to create and update incidents over 1 hour (3600 seconds). 
+** '''Scheduler''': This is an option that can be used to run the thread group for a specific duration, rather than for a no. of loops. In this case, the execution would recursively continue for the specified time and then terminate at the end of that time period regardless of whether a scenario was completely executed or not. 
 
 <div id="te_6"><sup>6</sup>'''CSV Data Set Config''' to read login credentials</div>
 * '''CSV Data Set Config''' is a Config Element in JMeter that allows test data to be read from CSV files and stores in JMeter variables to be used in test scripts. 
@@ -250,7 +250,7 @@ Here is the structure followed for maintaining test execution files. This is an 
 ** This .jar file needs to be copied into the '''/lib''' folder of the JMeter application, and JMeter needs to be restarted once, for the .jar file to be associated with it. 
 ** Under the '''JDBC Connection Configuration''' component, details of the SQL Server and the driver should be added: 
 *** '''Variable Name for created pool''': This will set the name of the connection pool when JMeter connects to SQL Server. It should be a unique value that will be used in '''JDBC Request''' Samplers later in the script to query the database. 
-*** '''Database URL''': This is the database server  and database specified as a JDBC connection string. The format is '''jdbc:sqlserver://<<SQL_SERVER_NAME>>;DatabaseName=<<SA_DATABASE_NAME>>;''' For example, for a Microsoft SQL Server database at 'testdbserver\SQLEXPRESS' and where  database name is 'TestDB', this would be the connection string: jdbc:sqlserver://'testdbserver\SQLEXPRESS;DatabaseName=TestDB;
+*** '''Database URL''': This is the database server  and database specified as a JDBC connection string. The format is '''jdbc:sqlserver://<<SQL_SERVER_NAME>>;DatabaseName=<<DATABASE_NAME>>;''' For example, for a Microsoft SQL Server database at 'testdbserver\SQLEXPRESS' and where  database name is 'TestDB', this would be the connection string: jdbc:sqlserver://'testdbserver\SQLEXPRESS;DatabaseName=TestDB;
 *** '''JDBC Driver Class''': This depends on the type of database configured for the application. Eg., for Microsoft SQL Server, it is '''com.microsoft.sqlserver.jdbc.SQLServerDriver'''
 *** '''USername''': SQL Server username
 *** '''Password''': SQL Server Password
